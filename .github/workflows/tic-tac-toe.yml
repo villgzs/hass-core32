@@ -116,7 +116,7 @@ jobs:
           echo "Digest: ${digest}"
           echo "Tags with the same release:"
           echo "${matching_tags:-<No results found.>}"
-          matchtag="$(echo "${matching_tags}" | head -n 1 )"
+          matchtag="$(echo "${matching_tags}" | head -n 1 || true)"
           echo "${matchtag#*-}"
           DONE_TAGS["${tag}"]="${matchtag}"
           echo "done_${tag}=${matchtag}"
@@ -127,7 +127,7 @@ jobs:
         ###########################################################################################################
 
         LASTLIST="$(gh api repos/home-assistant/core/releases --jq '.[0:10] | .[].tag_name')"
-        LASTRELEASE=$(echo "${LASTLIST}" | head -n 1 )
+        LASTRELEASE=$(head -n 1 <<< "${LASTLIST}" )
         LAST_STABLE=$(gh api repos/home-assistant/core/releases/latest --jq '.tag_name')
 
         # A legutóbbi futás a builder.yml workflow-ból
@@ -140,7 +140,7 @@ jobs:
         fi
 
         RUN_ID=$(echo "$RUN_JSON" | jq -r '.id')
-        HEAD_SHA=$(echo "$RUN_JSON" | jq -r '.head_sha')
+        HEAD_SHA=$(echo "$RUN_JSON" | jq -r '.head_sha' )
         # A dev buildnél a verzió tipikusan nightly formátumú (pl. 2026.10.0.dev0)
         # A head_sha rövid formáját és a dátumot használjuk a taghez
         SHORT_SHA=$(echo "$HEAD_SHA" | cut -c1-7)
@@ -165,7 +165,7 @@ jobs:
             echo "Fallback 1: Download completed. Extracting..."
             unzip -q -o "$LOG_ZIP" -d "$TMPDIR" || true
             # ls -las "$TMPDIR"
-            PUBLISH_LOG=$(find "$TMPDIR" -type f -iname '*Publish*home-assistant*.txt' | head -1)
+            PUBLISH_LOG=$(find "$TMPDIR" -type f -iname '*Publish*home-assistant*.txt' | head -1 )
             echo "$PUBLISH_LOG"
             if [ -n "$PUBLISH_LOG" ]; then
               JOBVERSION=$(grep -oE 'DOCKER_METADATA_OUTPUT_VERSION:[[:space:]]*[0-9]+\.[0-9]+\.[0-9]+(\.dev[0-9]+)?' "$PUBLISH_LOG" \
