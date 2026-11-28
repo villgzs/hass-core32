@@ -87,6 +87,7 @@ docker run -d \
 - [DOCKERBASE PYTHON (base-python)](https://github.com/villgzs/hass-core32/pkgs/container/hass-core32-basepython)
 - [DOCKER (homeassistant-base)](https://github.com/villgzs/hass-core32/pkgs/container/hass-core32-baseadded)
 - [Wheels builder](https://github.com/villgzs/hass-core32/pkgs/container/hass-core32-wheeler)
+- [ARMv7 wheels index (up-to-date packages)](https://villgzs.github.io/musllinux-index/)
 
 ## 💡 Additional options / availability for armv7 core image
 
