@@ -95,22 +95,26 @@ jobs:
 
           if [[ -z "${digest}" ]]; then
             echo "::warning:: '$' tag or digest not found, skipping." >&2
-            continue
-          fi
+            matching_tags="none"
+            digest="no_digest"
+            
+          else
 
-          matching_tags=$(echo "${ALL_TAGS}" | jq -r --arg t "${tag}" --arg d "${digest}" '
-            [
-              .[]
-              | select(.name != $t)
-              | select(
-                  (.digest == $d)
-                  or ([.images[]?.digest] | index($d) != null)
-                )
-              | .name
-            ]
-            | unique
-            | .[]
-          ')
+            matching_tags=$(echo "${ALL_TAGS}" | jq -r --arg t "${tag}" --arg d "${digest}" '
+              [
+                .[]
+                | select(.name != $t)
+                | select(
+                    (.digest == $d)
+                    or ([.images[]?.digest] | index($d) != null)
+                  )
+                | .name
+              ]
+              | unique
+              | .[]
+            ')
+
+          fi
 
           echo "=== ${tag} ==="
           echo "Digest: ${digest}"
