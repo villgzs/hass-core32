@@ -60,12 +60,12 @@ env:
   WHEELS_FILE_PATH:
   THIS_REPO: villgzs/hass-core32
   THIS_REPO_PATH: hass-core32-repo
-  PUSH: ${{ github.event_name == 'schedule' && 'true' || inputs.push }}
+  PUSH: ${{ github.event_name == 'push' && 'true' || inputs.push }}
   REQUIRED_BASE_VERSION: ${{ inputs.required_base_version || '' }}
   REQUIRED_DOCKER_VERSION: ${{ inputs.required_docker_version || '' }}
   REQUIRED_WHEELS_VERSION: ${{ inputs.required_wheels_version || '' }}
-  PATCH_FILES: ${{ github.event_name == 'schedule' && 'true' || inputs.patch_files }}
-  TEST_BUILD: ${{ github.event_name == 'schedule' && 'true' || inputs.test_build }}
+  PATCH_FILES: ${{ github.event_name == 'push' && 'true' || inputs.patch_files }}
+  TEST_BUILD: ${{ github.event_name == 'push' && 'true' || inputs.test_build }}
 
 jobs:
   call-time-workflow:  
@@ -603,7 +603,7 @@ jobs:
     name: Merge Alpine (base-alpine) Multi-Arch Manifest
     if: |
       ( needs.prepare.outputs.alpine_exists != 'true' ) &&
-      ( github.event.inputs.push == 'true' || github.event_name == 'schedule' )
+      ( github.event.inputs.push == 'true' || github.event_name == 'push' )
     runs-on: ubuntu-latest
     needs: [prepare,build-alpine]
     
@@ -762,7 +762,7 @@ jobs:
       always() &&
       needs.prepare.result == 'success' &&
       needs.build-python.result == 'success' &&
-      ( github.event.inputs.push == 'true' || github.event_name == 'schedule' )
+      ( github.event.inputs.push == 'true' || github.event_name == 'push' )
     runs-on: ubuntu-latest
     
     permissions:
@@ -974,7 +974,7 @@ jobs:
       always() &&
       needs.prepare.result == 'success' &&
       needs.build-base-added.result == 'success' &&
-      ( github.event.inputs.push == 'true' || github.event_name == 'schedule' )
+      ( github.event.inputs.push == 'true' || github.event_name == 'push' )
     runs-on: ubuntu-latest
     
     permissions:
