@@ -49,7 +49,7 @@ jobs:
 
   prepare:
     name: Prepare source
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       basever: ${{ steps.ha-ba-lat.outputs.basever }}
       wheelsver: ${{ steps.ha-we-lat.outputs.wheelsver }}     
@@ -632,7 +632,7 @@ jobs:
 
   wait-job:
     name: Wait for update-index to finish
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     needs: inbupu
     steps:
       - name: Wait until update-index workflow is finished
