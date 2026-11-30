@@ -130,7 +130,7 @@ jobs:
 
   wait-job:
     name: Wait for update-index to finish
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     needs: single-wheel
     steps:
       - name: Wait until update-index workflow is finished
