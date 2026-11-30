@@ -38,25 +38,16 @@ jobs:
           pip install uv
 
           uv pip install --system --no-binary av --index-strategy unsafe-best-match av==${{ env.avversion }}
-          EOF
-
-          chmod +x "$TARGET"
           
-      - name: Create checking-repair.sh script file
-        shell: bash
-        run: |
-          TARGET="${{ env.checkingrepair_path }}"
-          mkdir -p "$(dirname "$TARGET")"
-
-          cat << 'EOF' > "$TARGET"
+          bash ./wheelsminer.sh av
+          
           uv pip install auditwheel --system
           uv pip install patchelf --system 
           auditwheel repair ./wheels/av-${{ env.avversion }}-cp314-cp314-linux_armv7l.whl -w ./wheelhouse/
-          
           EOF
 
           chmod +x "$TARGET"
-
+          
       - name: Create wheels-miner.sh script file
         shell: bash
         run: |
@@ -80,10 +71,37 @@ jobs:
         run: |
           docker pull --platform ${{ env.PLATFORM }} ghcr.io/villgzs/hass-core32-basepython:2026.11.1-3.14
           
-      - name: copy from docker
-        shell: bash
-        run: |
-          docker cp b7a1f97ea5d8:/data/wheelhouse/av-${{ env.avversion }}-cp314-cp314-musllinux_1_2_armv7l.whl .
+          TARGET="${{ env.composescript_path }}"
+          mkdir -p "$(dirname "$TARGET")"
+
+          cat << 'EOF' > "$TARGET"
+          #!/usr/bin/env sh
+          set -eu
+          
+          cd /work
+
+          apk add ffmpeg-dev pkgconf gcc musl-dev
+
+          python -m pip install --upgrade Cython
+          pip install uv
+
+          uv pip install --system --no-binary av --index-strategy unsafe-best-match av==${{ env.avversion }}
+          
+          bash /work/script/wheelsminer.sh av
+          
+          uv pip install auditwheel --system
+          uv pip install patchelf --system 
+          auditwheel repair ./wheels/av-${{ env.avversion }}-cp314-cp314-linux_armv7l.whl -w /work/
+          EOF
+
+          chmod +x "$TARGET"
+          
+          docker create --name "av-builder" -t \
+            --platform ${{ env.PLATFORM }} \
+            --workdir /work \            
+            -v "$PWD:/work" \
+            ghcr.io/villgzs/hass-core32-basepython:2026.11.1-3.14 \
+            script/compose.sh
           
       - name: Publish wheels and update README
         env:
