@@ -1,4 +1,4 @@
-name: Create build-av.sh script
+name: PY-AV
 
 on:
   workflow_dispatch:    
@@ -122,7 +122,7 @@ jobs:
             git checkout --orphan new-main
             git add -A
           
-            git commit -m "Update indexes as INTEGRATIONS - - HA ${{ steps.version.outputs.version }} (armv7)"
+            git commit -m "PyAV ${{ env.avversion}} updated (armv7)"
           
             git branch -M main
             git push -u origin main --force
