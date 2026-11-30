@@ -7,7 +7,7 @@ permissions:
   contents: write
   
 env:
-  wheelsminerscript_path: "scripts/wheels-miner.sh"
+  wheelsminerscript_path: "scripts/wheelsminer.sh"
   composescript_path: "scripts/compose.sh"
   checkingrepair_path: "scripts/checking-repair.sh"
   avversion: "19.0.2"
