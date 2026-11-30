@@ -8,6 +8,10 @@
 name: TST-ALPINE-PYTHON-DOCKER-WHEELER
 
 on:
+  push:
+    branches:
+      - dev
+      
   workflow_dispatch:
     inputs:
       push:
@@ -35,11 +39,8 @@ on:
         description: "Teszt üzemmód:"
         required: false
         type: boolean
-        default: true
-        
-  schedule:
-   - cron: '11 3,11,19 * * *'
-   
+        default: true        
+  
 env:
   REGISTRY: ghcr.io
   ALPINE_IMAGE_NAME: ${{ github.repository }}-basealpine
