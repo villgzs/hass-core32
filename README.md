@@ -44,7 +44,7 @@ USE AT YOUR OWN RISK.
 
 A custom Docker build of **Home Assistant Core** optimized exclusively for [**32-bit ARM (armv7)**](https://www.home-assistant.io/blog/2025/05/22/deprecating-core-and-supervised-installation-methods-and-32-bit-systems/) architecture. It is designed for older Raspberry Pi models, [**Orange Pi Zero**](https://armbian.com/boards/orangepizero), and similar single-board computers, as well as Android phones running in a [**Termux + udocker**](https://github.com/villgzs/udocker_hass_core_alcatel) environment.  
 
-Rather than relying on a single-step build, this repository orchestrates a complete, automated multi-stage build pipeline:  
+Rather than relying on a single-step build, this repository orchestrates a complete, [automated multi-stage build pipeline](doc/timeschedule.md):  
 - **Base Image Generation:** Builds the required foundational base images directly from the upstream docker-base and docker repositories.
 - **Custom Wheel Compilation:** Sets up a dedicated builder container from the wheels repository to pre-compile all necessary armv7 Python wheels required for the core build.
 - **Core Image Assembly:** Fetches the latest stable Home Assistant Core source, applies custom container configurations, and builds the final runtime image using the pre-built wheels.
