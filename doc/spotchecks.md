@@ -4,7 +4,7 @@ Extended build time for core wheels due to the grpcio version change (4h 24m 2s)
 
 |release|version|result|tested on|reason|
 |---|---|---|---|---|
-| dev    | [2027.1.0.dev202612010222](https://raw.githubusercontent.com/villgzs/hass/refs/heads/main/doc/pics/2027.1.0.dev202612010222.png) | OK | OrangePI |  |
+| dev    | [2027.1.0.dev202612010222](https://raw.githubusercontent.com/villgzs/hass/refs/heads/main/doc/pics/2027.1.0.dev202612010222.png) | OK | OrangePI; termux |  |
 
 ### 2026-nov-30
 
