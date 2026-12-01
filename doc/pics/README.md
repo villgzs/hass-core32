@@ -1,1 +1,1 @@
-Here are pics for docs.
+# PICs are in villgzs/hass repo.
