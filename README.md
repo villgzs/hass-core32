@@ -27,7 +27,7 @@ Latest official image can be found here:
 
   **32-bit Deprecation:** [Official support for 32-bit systems (armv7) has ended.](https://www.home-assistant.io/blog/2025/05/22/deprecating-core-and-supervised-installation-methods-and-32-bit-systems/) This repository was created strictly for experimental/testing purposes, [following the official build and release steps as closely as possible](https://github.com/villgzs/hass-core32/blob/main/doc/flowchart.md), though it was not always feasible to do so across all areas.
 
-  **No Warranty & No Support:** This repository has not undergone thorough testing. Testing is limited to occasional [spot checks](doc/spotchecks.md), and no automated tests are integrated into the build process. Do not run this in a production environment.
+  **No Warranty & No Support:** This repository has not undergone thorough testing. Testing is limited to occasional [spot checks](https://github.com/villgzs/hass-core32/blob/main/doc/timeschedule.md), and no automated tests are integrated into the build process. Do not run this in a production environment.
 
   **Limitation of Liability:** The creator of this repository assumes no responsibility or liability for any failures, data loss, or damage to hardware. No claims or demands for damages will be entertained.
 
