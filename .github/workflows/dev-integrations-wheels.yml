@@ -2,14 +2,12 @@ name: DEV-ARMV7-INTEGRATIONS-WHEELS
 
 on:
   workflow_dispatch:
-    inputs:
-      
+    inputs:      
       test_build:
         description: 'Teszt üzemmód (csak az első néhány sor feldolgozása)'
         required: false
         type: boolean
-        default: false  # Alapértelmezetten nincs bepipálva
-      
+        default: false  # Alapértelmezetten nincs bepipálva      
       maxlines:
         description: 'Sorok száma:'
         required: false
@@ -142,7 +140,7 @@ jobs:
   # 1) Core verzió + requirements előkészítés
   # --------------------------------------------------
   call-py-av:
-    uses: ./.github/workflows/py-av.yml
+    uses: villgzs/hass-core32/.github/workflows/pyav.yml@main
     needs: prepare
     with:
       avversion: "${{ needs.prepare.outputs.avversion}}"
