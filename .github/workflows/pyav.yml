@@ -58,7 +58,7 @@ jobs:
     needs: prepeare    
     env:
       avversion: ${{ inputs.avversion }}
-    if: ${{needs.prepeare.outputs.av-buildrequired}}
+    if: needs.prepeare.outputs.av-buildrequired=='true'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
