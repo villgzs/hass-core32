@@ -27,7 +27,7 @@ Latest official image can be found here:
 
   **32-bit Deprecation:** [Official support for 32-bit systems (armv7) has ended.](https://www.home-assistant.io/blog/2025/05/22/deprecating-core-and-supervised-installation-methods-and-32-bit-systems/) This repository was created strictly for experimental/testing purposes, [following the official build and release steps as closely as possible](https://github.com/villgzs/hass-core32/blob/main/doc/flowchart.md), though it was not always feasible to do so across all areas.
 
-  **No Warranty & No Support:** This repository has not undergone thorough testing. Testing is limited to occasional [spot checks](https://github.com/villgzs/hass-core32/blob/main/doc/timeschedule.md), and no automated tests are integrated into the build process. Do not run this in a production environment.
+  **No Warranty & No Support:** This repository has not undergone thorough testing. Testing is limited to occasional [spot checks](https://github.com/villgzs/hass-core32/blob/main/doc/spotchecks.md), and no automated tests are integrated into the build process. Do not run this in a production environment.
 
   **Limitation of Liability:** The creator of this repository assumes no responsibility or liability for any failures, data loss, or damage to hardware. No claims or demands for damages will be entertained.
 
@@ -44,7 +44,7 @@ USE AT YOUR OWN RISK.
 
 A custom Docker build of **Home Assistant Core** optimized exclusively for [**32-bit ARM (armv7)**](https://www.home-assistant.io/blog/2025/05/22/deprecating-core-and-supervised-installation-methods-and-32-bit-systems/) architecture. It is designed for older Raspberry Pi models, [**Orange Pi Zero**](https://armbian.com/boards/orangepizero), and similar single-board computers, as well as Android phones running in a [**Termux + udocker**](https://github.com/villgzs/udocker_hass_core_alcatel) environment.  
 
-Rather than relying on a single-step build, this repository orchestrates a complete, [automated multi-stage build pipeline](doc/timeschedule.md):  
+Rather than relying on a single-step build, this repository orchestrates a complete, [automated multi-stage build pipeline]([doc/timeschedule.md](https://github.com/villgzs/hass-core32/blob/main/doc/timeschedule.md)):  
 - **Base Image Generation:** Builds the required foundational base images directly from the upstream docker-base and docker repositories.
 - **Custom Wheel Compilation:** Sets up a dedicated builder container from the wheels repository to pre-compile all necessary armv7 Python wheels required for the core build.
 - **Core Image Assembly:** Fetches the latest stable Home Assistant Core source, applies custom container configurations, and builds the final runtime image using the pre-built wheels.
