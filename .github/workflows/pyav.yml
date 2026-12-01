@@ -34,21 +34,24 @@ jobs:
     env:
       avversion: ${{ inputs.avversion }}
     outputs:
-      av-buildrequired: ${{ steps.check.outputs.required }}
+      av-buildrequired: ${{ steps.check.outputs.buildrequired }}
     steps:
     - name: Check if wheel already exists on index
       id: check
       run: |
         INDEX_URL="https://villgzs.github.io/musllinux-index/av/"
         WHEEL="av-${{ env.avversion }}-cp314-cp314-musllinux_1_2_armv7l.whl"
-    
+
+        BUILDREQUIRED="true"
         if curl -fsSL "$INDEX_URL" | grep -qF "$WHEEL"; then
-          echo "required=false" >> "$GITHUB_OUTPUT"
+          BUILDREQUIRED="false"          
           echo "✓ A $WHEEL már fent van az indexen → kihagyjuk a buildet"
-        else
-          echo "required=true" >> "$GITHUB_OUTPUT"
+        else          
           echo "A $WHEEL még nincs fent → építünk"
         fi
+        echo "  - required = ${BUILDREQUIRED} " 
+        echo "  - required = ${BUILDREQUIRED} " >> $GITHUB_STEP_SUMMARY
+        echo "buildrequired=${BUILDREQUIRED}" >> "$GITHUB_OUTPUT"
     
   single-wheel:
     runs-on: ubuntu-latest
