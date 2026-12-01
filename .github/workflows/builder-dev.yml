@@ -801,19 +801,21 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Update Docker Hub README
-        uses: peter-evans/dockerhub-description@v4
+        uses: peter-evans/dockerhub-description@v5
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: ${{ secrets.DOCKERHUB_USERNAME }}/homeassistant-armv7
           readme-filepath: ./README.md
           short-description: Home Assistant 32-bit (only armv7) image
+          complete-relative-url: true
 
       - name: Update Docker Hub README - 1
-        uses: peter-evans/dockerhub-description@v4
+        uses: peter-evans/dockerhub-description@v5
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: ${{ secrets.DOCKERHUB_USERNAME }}/armv7-homeassistant
           readme-filepath: ./README.md
           short-description: Home Assistant 32-bit (only armv7) image
+          complete-relative-url: true
