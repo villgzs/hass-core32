@@ -1,7 +1,21 @@
 name: PY-AV
 
 on:
-  workflow_dispatch:    
+  workflow_call:
+    inputs:
+      avversion:
+        description: "AV verziószám"
+        required: false
+        default: "19.0.2"
+        type: string
+        
+  workflow_dispatch:
+    inputs:
+      avversion:
+        description: "AV verziószám"
+        required: false
+        default: "19.0.2"
+        type: string   
 
 permissions:
   contents: write
@@ -10,12 +24,15 @@ env:
   wheelsminerscript_path: "scripts/wheelsminer.sh"
   composescript_path: "scripts/compose.sh"
   checkingrepair_path: "scripts/checking-repair.sh"
-  avversion: "19.0.2"
   PLATFORM: linux/arm/v7
+  ARCH: armv7l
+  DOCKER_PYTHON: ghcr.io/villgzs/hass-core32-basepython:2026.11.1-3.14
 
 jobs:
   single-wheel:
     runs-on: ubuntu-latest
+    env:
+      avversion: ${{ inputs.avversion }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -43,7 +60,7 @@ jobs:
 
       - name: Pull 32-bit builder image
         run: |
-          docker pull --platform ${{ env.PLATFORM }} ghcr.io/villgzs/hass-core32-basepython:2026.11.1-3.14
+          docker pull --platform ${{ env.PLATFORM }} ${{ env.DOCKER_PYTHON }}
           
           TARGET="${{ env.composescript_path }}"
           mkdir -p "$(dirname "$TARGET")"
@@ -76,7 +93,7 @@ jobs:
             --platform ${{ env.PLATFORM }} \
             --workdir /work \
             -v "$PWD:/work" \
-            ghcr.io/villgzs/hass-core32-basepython:2026.11.1-3.14 \
+             ${{ env.DOCKER_PYTHON }} \
             "$TARGET"
             
           docker start -a "av-builder"
