@@ -55,10 +55,10 @@ jobs:
     
   single-wheel:
     runs-on: ubuntu-latest
-    needs: prepeare
-    if: needs.prepeare.outputs.av-buildrequired
+    needs: prepeare    
     env:
       avversion: ${{ inputs.avversion }}
+    if: ${{needs.prepeare.outputs.av-buildrequired}}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -68,6 +68,7 @@ jobs:
       - name: Create wheels-miner.sh script file
         shell: bash
         run: |
+          echo "${{needs.prepeare.outputs.av-buildrequired}}"
           TARGET="${{ env.wheelsminerscript_path }}"
           chmod +x "$TARGET"
           
