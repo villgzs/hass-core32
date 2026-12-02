@@ -74,8 +74,9 @@ jobs:
             VERSION="${{ inputs.core_version }}"
             DOCKERTAGS="beta"
           else
-            VERSION=$(gh api repos/home-assistant/core/releases/latest --jq '.tag_name')
-            VERSION=$(gh api repos/home-assistant/core/releases --jq '.[0:10] | .[].tag_name' | head -n 1)
+            # VERSION=$(gh api repos/home-assistant/core/releases/latest --jq '.tag_name')
+            LASTLIST="$(gh api repos/home-assistant/core/releases --jq '.[0:10] | .[].tag_name')"
+            VERSION=$(head -n 1 <<< "${LASTLIST}" )
             DOCKERTAGS="${{ env.EXTRA_TAGS }}"
             if [[ "$VERSION" == *b* ]]; then
               DOCKERTAGS="beta"
