@@ -83,7 +83,7 @@ jobs:
           echo "Get done."
         done
 
-        TARGET_TAGS=("latest" "dev" "beta")
+        TARGET_TAGS=("latest" "dev" "beta" "test")
         declare -A DONE_TAGS
 
         for tag in "${TARGET_TAGS[@]}"; do
