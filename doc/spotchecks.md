@@ -1,3 +1,10 @@
+### 2026-dec-2
+
+|release|version|result|tested on|reason|
+|---|---|---|---|---|
+| beta   | [2026.12.0b6](https://raw.githubusercontent.com/villgzs/hass/refs/heads/main/doc/pics/2026.12.0b6.png) | OK | termux |  |
+
+
 ### 2026-dec-1
 
 Extended build time for core wheels due to the grpcio version change (4h 24m 2s)
