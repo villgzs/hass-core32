@@ -238,7 +238,11 @@ jobs:
             else
               echo "Probably this was a test?"
               DOCKERTAGS="test"
-              VERSION="${JOBVERSION}"
+              if [[ "${DISPLAY_TITLE}" == *b* ]]; then
+                VERSION="${DISPLAY_TITLE}"
+              else
+                VERSION="${JOBVERSION}"
+              fi
             fi
 
           fi
