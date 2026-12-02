@@ -137,7 +137,9 @@ jobs:
           if [ -n "${{ inputs.core_version }}" ]; then
             VERSION="${{ inputs.core_version }}"
           else
-            VERSION=$(gh api repos/home-assistant/core/releases/latest --jq '.tag_name')
+            # VERSION=$(gh api repos/home-assistant/core/releases/latest --jq '.tag_name')
+            LASTLIST="$(gh api repos/home-assistant/core/releases --jq '.[0:10] | .[].tag_name')"
+            VERSION=$(head -n 1 <<< "${LASTLIST}" )
           fi
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "Home Assistant Core: ${VERSION}"
