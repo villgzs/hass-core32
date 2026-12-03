@@ -349,6 +349,21 @@ jobs:
       # --------------------------------------------------
       # 2. - BUILD
       # --------------------------------------------------
+      - name: maximize cython version
+        working-directory: ${{ env.HA_CORE_REPO_PATH }}
+        env:
+          FORCE_PYTHON: "false"
+        run: |
+            touch pip-build-constraints.txt
+            if [ "$FORCE_PYTHON" = "true" ]; then
+              echo "cython<=3.2.9" >> pip-build-constraints.txt
+            fi
+            # echo "cython<=3.2.9" >> pip-build-constraints.txt
+            echo "HA-CORE lista...."
+            ls -las 
+            head -n 20 requirements.txt || true
+            head -n 20 requirements_all.txt || true
+
       - name: Set up QEMU (${{ env.ARCH }})
         uses: docker/setup-qemu-action@v3
 
