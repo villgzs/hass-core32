@@ -1,3 +1,9 @@
+### 2026-dec-3
+
+|release|version|result|tested on|reason|
+|---|---|---|---|---|
+| stable/latest | [2026.12.0](https://raw.githubusercontent.com/villgzs/hass/refs/heads/main/doc/pics/2026.12.0.png) | OK | OrangePI |  |
+
 ### 2026-dec-2
 
 |release|version|result|tested on|reason|
