@@ -1,3 +1,9 @@
+### 2026-dec-8
+  
+|release|version|result|tested on|reason|
+|---|---|---|---|---|
+| stable/latest | [2026.12.1](https://raw.githubusercontent.com/villgzs/hass/refs/heads/main/doc/pics/2026.12.1.jpg) | OK | termux |  |
+  
 ### 2026-dec-3
 
 |release|version|result|tested on|reason|
