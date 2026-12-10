@@ -35,6 +35,7 @@ env:
   THIS_REPO: villgzs/hass-core32
   THIS_REPO_PATH: hass-core32
   HA_ALPINE_REPO: home-assistant/docker-base
+  CURLCFFIVERSION: "0.17.1"
 
 permissions:
   contents: read
@@ -53,6 +54,7 @@ jobs:
       wheelsver: ${{ steps.ha-we-lat.outputs.wheelsver }}     
       core-sha: ${{ steps.wheels.outputs.core-sha }}
       avversion: ${{ steps.requirements.outputs.avversion }}
+      curlcffiversion: ${{ steps.requirements.outputs.curlcffiversion }}
 
     steps:
       - name: Aktuális idő kiírása
@@ -134,7 +136,11 @@ jobs:
 
           echo "${AVVERSION}"
           echo "avversion=${AVVERSION}" >> $GITHUB_OUTPUT 
-          echo "- PyAV version=${AVVERSION}"   >> $GITHUB_STEP_SUMMARY                       
+          echo "- PyAV version=${AVVERSION}"   >> $GITHUB_STEP_SUMMARY   
+
+          echo "${{env.CURLCFFIVERSION}}"
+          echo "curlcffiversion=${{env.CURLCFFIVERSION}}" >> $GITHUB_OUTPUT 
+          echo "- curl-cffi version=${{env.CURLCFFIVERSION}}"   >> $GITHUB_STEP_SUMMARY  
           
   # --------------------------------------------------
   # 1) Core verzió + requirements előkészítés
@@ -143,7 +149,16 @@ jobs:
     uses: villgzs/hass-core32/.github/workflows/pyav.yml@main
     needs: prepare
     with:
-      avversion: "${{ needs.prepare.outputs.avversion}}"
+      avversion: "${{ needs.prepare.outputs.avversion }}"
+      
+    permissions:
+      contents: write
+
+  call-curl-cffi:
+    uses: villgzs/hass-core32/.github/workflows/wheel-curl-cffi.yml@main
+    needs: prepare
+    with:
+      reqversion: "${{ needs.prepare.outputs.curlcffiversion }}"
     permissions:
       contents: write
   
