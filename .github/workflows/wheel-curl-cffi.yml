@@ -27,8 +27,35 @@ jobs:
     name: Prepare source
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.latest.outputs.version }}      
+      version: ${{ steps.latest.outputs.version }}    
+      pyversion: ${{ steps.getpyver.outputs.version }}
+      pywaze: ${{ steps.getpywaze.outputs.version }}
     steps:
+      - name: Get python version number from home-assistant/core
+        id: getpyver
+        run: |
+          VERSION=$(gh api "repos/home-assistant/core/contents/.python-version" \
+                      --jq '.content' | base64 -d)
+          
+          echo "Python version: ${VERSION}"
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "version=${VERSION}"   >> $GITHUB_STEP_SUMMARY
+
+      - name: Get pywaze version number from home-assistant/core
+        id: getpywaze
+        run: |
+          VERSION=$(gh api "repos/home-assistant/core/contents/requirements_all.txt" \
+                      --jq '.content' | base64 -d)
+          # requirements_all.txt
+          VERSION=$(echo "${VERSION}" | grep "^pywaze==" | head -n 1 || true )
+          echo " ${VERSION}"
+          VERSION=${VERSION##*=}
+          echo " ${VERSION}"
+          
+          echo "pywaze version: ${VERSION}"
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "version=${VERSION}"   >> $GITHUB_STEP_SUMMARY
+                      
       - name: Create requirements file
         run: printf 'pywaze==2.0.0\n' > requirements.txt
         
