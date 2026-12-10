@@ -50,9 +50,17 @@ permissions:
 jobs:
   call-time-workflow:  
     uses: villgzs/villgzs/.github/workflows/get-time.yml@main   # ← helyi reusable workflow
+  
+  clean:
+    permissions:
+      contents: write
+    uses: villgzs/musllinux/.github/workflows/clean-wheels.yml@main
+    with:
+      keep: 4
 
   prepare:
     name: Prepare source
+    needs: clean
     runs-on: ubuntu-slim
     outputs:
       basever: ${{ steps.ha-ba-lat.outputs.basever }}
