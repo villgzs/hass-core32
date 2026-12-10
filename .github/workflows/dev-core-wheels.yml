@@ -54,7 +54,7 @@ jobs:
   clean:
     permissions:
       contents: write
-    uses: villgzs/musllinux/.github/workflows/clean-wheels.yml@main
+    uses: villgzs/musllinux/.github/workflows/compact.yml@main
     with:
       keep: 4
     secrets:
