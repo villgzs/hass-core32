@@ -56,6 +56,8 @@ jobs:
       contents: write
     uses: villgzs/musllinux/.github/workflows/compact.yml@main
     with:
+      target_repo: villgzs/musllinux
+      branch: main
       keep: 4
     secrets:
       WHEELS_TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
