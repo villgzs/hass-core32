@@ -1,4 +1,4 @@
-name: Build curl_cffi wheel for ARMv7
+name: WHEEL-CURL-CFFI
 
 on:
   workflow_dispatch:
