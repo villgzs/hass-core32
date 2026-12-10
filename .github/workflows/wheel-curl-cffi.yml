@@ -64,12 +64,12 @@ jobs:
           echo "version=${VERSION}"   >> $GITHUB_STEP_SUMMARY
                       
       - name: Create requirements file
-        run: printf 'pywaze==2.0.0\n' > requirements.txt
+        run: printf 'pywaze==${{ steps.getpywaze.outputs.version }}\n' > requirements.txt
         
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.14.10"
+          python-version: ${{ steps.getpyver.outputs.version }}
           cache: "pip"
 
       - name: Install dependencies
