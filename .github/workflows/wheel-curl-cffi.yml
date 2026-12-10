@@ -26,6 +26,9 @@ jobs:
     outputs:
       version: ${{ steps.latest.outputs.version }}      
     steps:
+      - name: Create requirements file
+        run: printf 'pywaze==2.0.0\n' > requirements.txt
+        
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
