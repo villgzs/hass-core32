@@ -28,13 +28,15 @@ env:
 jobs:
   prepare:
     name: Prepare source
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest    
     outputs:
       version: ${{ steps.latest.outputs.version }}    
       pyversion: ${{ steps.getpyver.outputs.version }}
       pywaze: ${{ steps.getpywaze.outputs.version }}
     steps:
       - name: Get python version number from home-assistant/core
+        env:
+          GH_TOKEN: ${{ github.token }}
         id: getpyver
         run: |
           VERSION=$(gh api "repos/home-assistant/core/contents/.python-version" \
@@ -45,6 +47,8 @@ jobs:
           echo "version=${VERSION}"   >> $GITHUB_STEP_SUMMARY
 
       - name: Get pywaze version number from home-assistant/core
+        env:
+          GH_TOKEN: ${{ github.token }}      
         id: getpywaze
         run: |
           VERSION=$(gh api "repos/home-assistant/core/contents/requirements_all.txt" \
