@@ -166,3 +166,123 @@ jobs:
         with:
           name: curl-cffi-${{ needs.prepare.outputs.version }}-armv7-wheels
           path: wheelhouse/*.whl
+
+  publish:
+    name: Publish wheels to musllinux
+    needs: [prepare, build-armv7]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: curl-cffi-${{ needs.prepare.outputs.version }}-armv7-wheels
+          path: wheels
+
+      - name: Publish wheels and update README
+        env:
+          TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${TOKEN:-}" ]; then
+            echo "HIBA: PUSH_MUSLLINUX_TOKEN secret hiányzik vagy üres!"
+            exit 1
+          fi
+          echo "Token hossza: ${#TOKEN} karakter"
+          echo "Feltöltendő verzió: $VERSION"
+
+          # Artifact tartalmának ellenőrzése
+          echo "=== Letöltött wheel-ek ==="
+          find wheels -type f -name "*.whl" -ls
+
+          git clone --depth 1 --branch main \
+            "https://x-access-token:${TOKEN}@github.com/villgzs/musllinux.git" musllinux-repo
+
+          # .nojekyll létrehozása (ártalmatlan minden futtatáskor)
+          touch musllinux-repo/.nojekyll
+
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          cd musllinux-repo
+
+          # Összes .whl bemásolása a repo gyökerébe
+          cp ../wheels/*.whl .
+
+          git add .
+
+          if git diff --staged --quiet; then
+            echo "Nincs változás, nem commitolok."
+          else
+            echo "Változás észlelve, orphan frissítés indul."
+
+            git checkout --orphan new-main
+            git add -A
+
+            git commit -m "curl_cffi ${VERSION} updated (armv7)"
+
+            git branch -M main
+            git push -u origin main --force
+          fi
+
+          echo "-------------------------------------"
+          echo "musllinux publish done"
+          echo "-------------------------------------"
+
+  wait-job:
+    name: Wait for update-index to finish
+    runs-on: ubuntu-slim
+    needs: publish
+    steps:
+      - name: Wait until update-index workflow is finished
+        env:
+          GH_TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          sleep 30
+
+          REPO="villgzs/musllinux"
+          REPO1="villgzs/musllinux-index"
+          WORKFLOW="update_index.yml"
+          MAX_WAIT_MINUTES=15
+          SLEEP_SECONDS=20
+
+          echo "Várakozás, amíg az update-index workflow lefut a $REPO repóban..."
+          echo "Maximális várakozási idő: ${MAX_WAIT_MINUTES} perc"
+
+          end=$((SECONDS + MAX_WAIT_MINUTES * 60))
+
+          while true; do
+            IN_PROGRESS=$(gh api \
+              "repos/${REPO}/actions/workflows/${WORKFLOW}/runs?status=in_progress&per_page=5" \
+              --jq '.total_count')
+
+            QUEUED=$(gh api \
+              "repos/${REPO}/actions/workflows/${WORKFLOW}/runs?status=queued&per_page=5" \
+              --jq '.total_count')
+
+            IN_PROGRESS1=$(gh run list --repo $REPO1 --status in_progress --json databaseId -q 'length')
+
+            QUEUED1=$(gh run list --repo $REPO1 --status queued --json databaseId -q 'length')
+
+            TOTAL=$((IN_PROGRESS + QUEUED + IN_PROGRESS1 + QUEUED1))
+
+            if [ "$TOTAL" -eq 0 ]; then
+              echo "✓ Nincs több futó / várakozó update-index → kész"
+              break
+            fi
+
+            if [ $SECONDS -ge $end ]; then
+              echo "::error::Timeout: az update-index még mindig fut ${MAX_WAIT_MINUTES} perc után"
+              exit 1
+            fi
+
+            echo "Még fut / várakozik ($TOTAL db). Újrapróbálás ${SLEEP_SECONDS}s múlva..."
+            sleep $SLEEP_SECONDS
+          done
+
+          LATEST=$(gh api "repos/${REPO}/actions/workflows/${WORKFLOW}/runs?per_page=1" \
+            --jq '.workflow_runs[0] | "\(.status) / \(.conclusion // "nincs még") - \(.html_url)"')
+          echo "Legutolsó update-index futás: $LATEST"
