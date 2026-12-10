@@ -147,15 +147,18 @@ jobs:
   # --------------------------------------------------
   call-py-av:
     uses: villgzs/hass-core32/.github/workflows/pyav.yml@main
+    secrets:
+      PUSH_MUSLLINUX_TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
     needs: prepare
     with:
-      avversion: "${{ needs.prepare.outputs.avversion }}"
-      
+      avversion: "${{ needs.prepare.outputs.avversion }}"      
     permissions:
       contents: write
 
   call-curl-cffi:
     uses: villgzs/hass-core32/.github/workflows/wheel-curl-cffi.yml@main
+    secrets:
+      PUSH_MUSLLINUX_TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
     needs:       
       [ prepare,
       call-py-av ]
