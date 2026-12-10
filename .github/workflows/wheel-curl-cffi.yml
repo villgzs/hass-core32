@@ -15,6 +15,9 @@ on:
         description: 'curl-cffi version'
         required: true
         type: string
+    secrets:
+      PUSH_MUSLLINUX_TOKEN:
+        required: true
 
 permissions:
   contents: write
