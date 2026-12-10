@@ -49,7 +49,7 @@ jobs:
           latest=$(pip index versions curl-cffi | sed -n '1s/.*(\(.*\)).*/\1/p')
           echo "Legfrissebb: ${latest}"
 
-          echo "Paraméterben jött: ${{ inputs.reqversion }}
+          echo "Paraméterben jött: ${{ inputs.reqversion }} "
           
           VERSION=${latest}
           
