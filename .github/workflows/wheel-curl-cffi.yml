@@ -24,13 +24,25 @@ jobs:
     name: Prepare source
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.ha.outputs.version }}      
+      version: ${{ steps.latest.outputs.version }}      
     steps:
-      - name: Info about version
-        id: ha
-        
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.10"
+          cache: "pip"
+
+      - name: Install dependencies
         run: |
-          # VERSION=${{ inputs.reqversion }}
+          python -m pip install --upgrade pip
+        
+      - name: Info about version
+        id: latest        
+        run: |          
+          
+          latest=$(pip index versions curl-cffi | sed -n '1s/.*(\(.*\)).*/\1/p')
+          echo "Legfrissebb: ${latest}"
+          
           VERSION=${{ inputs.reqversion }}
           
           echo "curl-cffi version: ${VERSION}"
