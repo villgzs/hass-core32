@@ -57,6 +57,8 @@ jobs:
     uses: villgzs/musllinux/.github/workflows/clean-wheels.yml@main
     with:
       keep: 4
+    secrets:
+      WHEELS_TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
 
   prepare:
     name: Prepare source
