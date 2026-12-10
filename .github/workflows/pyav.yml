@@ -8,6 +8,9 @@ on:
         required: false
         default: "19.0.2"
         type: string
+    secrets:
+      PUSH_MUSLLINUX_TOKEN:
+        required: true
         
   workflow_dispatch:
     inputs:
