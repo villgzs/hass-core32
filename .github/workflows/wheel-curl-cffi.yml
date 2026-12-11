@@ -96,7 +96,7 @@ jobs:
         id: check
         run: |
           INDEX_URL="https://villgzs.github.io/musllinux-index/curl-cffi/"
-          WHEEL="curl_cffi-${{ steps.latest.outputs.version }}-cp314-cp314-musllinux_1_2_armv7l.whl"
+          WHEEL="curl_cffi-${{ steps.latest.outputs.version }}-cp310-abi3-musllinux_1_2_armv7l.whl"
   
           BUILDREQUIRED="true"
           if curl -fsSL "$INDEX_URL" | grep -qF "$WHEEL"; then
