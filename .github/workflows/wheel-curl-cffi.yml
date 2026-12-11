@@ -33,6 +33,7 @@ jobs:
       version: ${{ steps.latest.outputs.version }}    
       pyversion: ${{ steps.getpyver.outputs.version }}
       pywaze: ${{ steps.getpywaze.outputs.version }}
+      buildrequired: ${{ steps.check.outputs.buildrequired }}
     steps:
       - name: Get python version number from home-assistant/core
         env:
@@ -91,9 +92,27 @@ jobs:
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "version=${VERSION}"   >> $GITHUB_STEP_SUMMARY
           
+      - name: Check if wheel already exists on index
+        id: check
+        run: |
+          INDEX_URL="https://villgzs.github.io/musllinux-index/curl-cffi/"
+          WHEEL="curl_cffi-${{ steps.latest.outputs.version }}-cp314-cp314-musllinux_1_2_armv7l.whl"
+  
+          BUILDREQUIRED="true"
+          if curl -fsSL "$INDEX_URL" | grep -qF "$WHEEL"; then
+            BUILDREQUIRED="false"          
+            echo "✓ A $WHEEL már fent van az indexen → kihagyjuk a buildet"
+          else          
+            echo "A $WHEEL még nincs fent → építünk"
+          fi
+          echo "  - required = ${BUILDREQUIRED} " 
+          echo "  - required = ${BUILDREQUIRED} " >> $GITHUB_STEP_SUMMARY
+          echo "buildrequired=${BUILDREQUIRED}" >> "$GITHUB_OUTPUT"
+          
   build-armv7:
     needs: prepare
     runs-on: ubuntu-latest
+    if: needs.prepare.outputs.buildrequired =='true'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
