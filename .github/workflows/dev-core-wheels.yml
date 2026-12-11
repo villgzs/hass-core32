@@ -51,20 +51,20 @@ jobs:
   call-time-workflow:  
     uses: villgzs/villgzs/.github/workflows/get-time.yml@main   # ← helyi reusable workflow
   
-  clean:
-    permissions:
-      contents: write
-    uses: villgzs/musllinux/.github/workflows/compact.yml@main
-    with:
-      target_repo: villgzs/musllinux
-      branch: main
-      keep: 4
-    secrets:
-      WHEELS_TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
+  # clean:
+  #  permissions:
+  #    contents: write
+  #  uses: villgzs/musllinux/.github/workflows/compact.yml@main
+  #  with:
+  #    target_repo: villgzs/musllinux
+  #    branch: main
+  #    keep: 4
+  #  secrets:
+  #    WHEELS_TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
 
   prepare:
     name: Prepare source
-    needs: clean
+    # needs: clean
     runs-on: ubuntu-slim
     outputs:
       basever: ${{ steps.ha-ba-lat.outputs.basever }}
