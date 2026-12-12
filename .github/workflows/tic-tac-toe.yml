@@ -27,6 +27,7 @@ concurrency:
 env:
   THIS_REPO: villgzs/hass-core32
   THIS_REPO_PATH: hass-core32
+  ENABLE_THIS: "false"
 
 permissions:
   contents: write
@@ -37,8 +38,20 @@ jobs:
   call-time-workflow:  
     uses: villgzs/villgzs/.github/workflows/get-time.yml@main   # ← helyi reusable workflow
 
+  enable-jobs:
+    runs-on: ubuntu-slim
+    outputs:
+      enablethis: ${{ steps.enablejobs.outputs.enable }}
+    steps:
+    - name: Query D
+      id: enablejobs
+      run:
+        echo "enable=${{ env.ENABLE_THIS }}" >> "$GITHUB_OUTPUT"       
+
   find-matching-tags:
     runs-on: ubuntu-slim
+    needs: enable-jobs
+    if: needs.enable-jobs.outputs.enablethis=='true'         
     outputs:
       version: ${{steps.matching.outputs.version}}
       tags: ${{steps.matching.outputs.tags}}
