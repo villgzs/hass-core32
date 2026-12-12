@@ -65,6 +65,7 @@ jobs:
           tar xf deebot_client-${DEEBOT_VERSION}.tar.gz
 
       - name: Rust ellenőrzés és target hozzáadása
+        working-directory: deebot/deebot_client-${{ env.DEEBOT_VERSION }}
         run: |
           rustc --version
           rustup show
