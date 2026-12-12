@@ -45,8 +45,11 @@ jobs:
     steps:
     - name: Query D
       id: enablejobs
-      run:
-        echo "enable=${{ env.ENABLE_THIS }}" >> "$GITHUB_OUTPUT"       
+      env:
+        RESULT: ${{ env.ENABLE_THIS }}
+      run: |
+        echo "Is this job enabled? - ${RESULT}" >> $GITHUB_STEP_SUMMARY       
+        echo "enable=${RESULT}" >> "$GITHUB_OUTPUT"       
 
   find-matching-tags:
     runs-on: ubuntu-slim
