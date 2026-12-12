@@ -27,7 +27,7 @@ concurrency:
 env:
   THIS_REPO: villgzs/hass-core32
   THIS_REPO_PATH: hass-core32
-  ENABLE_THIS: "false"
+  ENABLE_THIS: "true"
 
 permissions:
   contents: write
