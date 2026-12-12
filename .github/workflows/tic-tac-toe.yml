@@ -35,9 +35,6 @@ permissions:
   actions: write
 
 jobs:
-  call-time-workflow:  
-    uses: villgzs/villgzs/.github/workflows/get-time.yml@main   # ← helyi reusable workflow
-
   enable-jobs:
     runs-on: ubuntu-slim
     outputs:
@@ -50,6 +47,9 @@ jobs:
       run: |
         echo "Is this job enabled? - ${RESULT}" >> $GITHUB_STEP_SUMMARY       
         echo "enable=${RESULT}" >> "$GITHUB_OUTPUT"       
+
+  call-time-workflow:  
+    uses: villgzs/villgzs/.github/workflows/get-time.yml@main   # ← helyi reusable workflow
 
   find-matching-tags:
     runs-on: ubuntu-slim
