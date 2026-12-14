@@ -162,7 +162,7 @@ jobs:
     uses: villgzs/hass-core32/.github/workflows/deebot-wheel.yml@main
     needs: prepare
     with:
-      deebot_version: "18.9.0"
+      deebot_version: ${{ needs.prepare.outputs.deebotversion }}
       python_version: "3.14.10"
       force_build: false
     secrets: inherit
