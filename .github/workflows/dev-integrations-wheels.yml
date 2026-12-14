@@ -55,6 +55,7 @@ jobs:
       core-sha: ${{ steps.wheels.outputs.core-sha }}
       avversion: ${{ steps.requirements.outputs.avversion }}
       curlcffiversion: ${{ steps.requirements.outputs.curlcffiversion }}
+      deebotversion: ${{ steps.requirements.outputs.deebotversion }}
 
     steps:
       - name: Aktuális idő kiírása
@@ -141,15 +142,38 @@ jobs:
           echo "${{env.CURLCFFIVERSION}}"
           echo "curlcffiversion=${{env.CURLCFFIVERSION}}" >> $GITHUB_OUTPUT 
           echo "- curl-cffi version=${{env.CURLCFFIVERSION}}"   >> $GITHUB_STEP_SUMMARY  
+
+          DEEBOTLINE=$(grep "^av==" <<< "$REQUIREMENTS" | head -n 1 || true)
+          DEEBOTVERSION=${DEEBOTLINE##*=}
+
+          if [ -z "$DEEBOTVERSION" ] || [ "$DEEBOTVERSION" = "null" ]; then
+            echo "::warning::DeeBot version not fount... default will be used."
+            DEEBOTVERSION="18.9.0"
+          fi          
+
+          echo "${DEEBOTVERSION}"
+          echo "deebotversion=${DEEBOTVERSION}" >> $GITHUB_OUTPUT 
+          echo "- DEEbot version=${DEEBOTVERSION}"   >> $GITHUB_STEP_SUMMARY          
           
   # --------------------------------------------------
   # 1) Core verzió + requirements előkészítés
   # --------------------------------------------------
+  call-deebot:
+    uses: villgzs/hass-core32/.github/workflows/deebot-wheel.yml@main
+    needs: prepare
+    with:
+      deebot_version: "18.9.0"
+      python_version: "3.14.10"
+      force_build: false
+    secrets: inherit
+    
   call-py-av:
     uses: villgzs/hass-core32/.github/workflows/pyav.yml@main
     secrets:
       PUSH_MUSLLINUX_TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
-    needs: prepare
+    needs: 
+      - prepare
+      - call-deebot
     with:
       avversion: "${{ needs.prepare.outputs.avversion }}"      
     permissions:
@@ -160,8 +184,8 @@ jobs:
     secrets:
       PUSH_MUSLLINUX_TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
     needs:       
-      [ prepare,
-      call-py-av ]
+      - prepare
+      - call-py-av 
     with:
       reqversion: "${{ needs.prepare.outputs.curlcffiversion }}"
     permissions:
