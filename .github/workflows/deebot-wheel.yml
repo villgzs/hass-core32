@@ -193,6 +193,7 @@ jobs:
             --entrypoint sh "$DOCKER_PYTHON" -euxc '
               uname -m
               python --version
+              pip install uv
               uv pip install --system auditwheel patchelf
               for w in /in/*.whl; do
                 auditwheel show "$w" || true
