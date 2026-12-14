@@ -143,7 +143,7 @@ jobs:
           echo "curlcffiversion=${{env.CURLCFFIVERSION}}" >> $GITHUB_OUTPUT 
           echo "- curl-cffi version=${{env.CURLCFFIVERSION}}"   >> $GITHUB_STEP_SUMMARY  
 
-          DEEBOTLINE=$(grep "^av==" <<< "$REQUIREMENTS" | head -n 1 || true)
+          DEEBOTLINE=$(grep "^deebot-client==" <<< "$REQUIREMENTS" | head -n 1 || true)
           DEEBOTVERSION=${DEEBOTLINE##*=}
 
           if [ -z "$DEEBOTVERSION" ] || [ "$DEEBOTVERSION" = "null" ]; then
