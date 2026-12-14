@@ -11,6 +11,23 @@ on:
         description: "Python verzió (pyenv)"
         required: true
         default: "3.14.10"
+  workflow_call:
+    inputs:
+      deebot_version:
+        description: "deebot-client verzió"
+        type: string
+        required: false
+        default: "18.9.0"
+      python_version:
+        description: "Python verzió (pyenv)"
+        type: string
+        required: false
+        default: "3.14.10"
+    secrets:
+      PUSH_MUSLLINUX_TOKEN:
+        description: "Token a villgzs/musllinux és musllinux-index repókhoz"
+        required: false
+
 
 env:
   DEEBOT_VERSION: ${{ inputs.deebot_version || '18.9.0' }}
@@ -26,6 +43,9 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
       TZ: Europe/Budapest
       PYENV_ROOT: /root/.pyenv
+    outputs:
+      artifact_name: deebot-client-${{ env.DEEBOT_VERSION }}-armv7-musl-wheel
+      version: ${{ env.DEEBOT_VERSION }}
     steps:
       - name: Környezet diagnosztika
         run: |
@@ -87,4 +107,121 @@ jobs:
           name: deebot-client-${{ env.DEEBOT_VERSION }}-armv7-musl-wheel
           path: deebot/deebot_client-${{ env.DEEBOT_VERSION }}/target/wheels/*.whl
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
+  
+  publish:
+    name: Publish wheels to musllinux
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: wheels
+
+      - name: Publish wheels
+        env:
+          TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${TOKEN:-}" ]; then
+            echo "HIBA: PUSH_MUSLLINUX_TOKEN secret hiányzik vagy üres!"
+            exit 1
+          fi
+          echo "Token hossza: ${#TOKEN} karakter"
+          echo "Feltöltendő verzió: $VERSION"
+
+          echo "=== Letöltött wheel-ek ==="
+          find wheels -type f -name "*.whl" -ls
+
+          git clone --depth 1 --branch main \
+            "https://x-access-token:${TOKEN}@github.com/villgzs/musllinux.git" musllinux-repo
+
+          touch musllinux-repo/.nojekyll
+
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          cd musllinux-repo
+
+          cp ../wheels/*.whl .
+
+          git add .
+
+          if git diff --staged --quiet; then
+            echo "Nincs változás, nem commitolok."
+          else
+            echo "Változás észlelve, orphan frissítés indul."
+
+            git checkout --orphan new-main
+            git add -A
+
+            git commit -m "deebot_client ${VERSION} updated (armv7)"
+
+            git branch -M main
+            git push -u origin main --force
+          fi
+
+          echo "-------------------------------------"
+          echo "musllinux publish done"
+          echo "-------------------------------------"
+
+  wait-job:
+    name: Wait for update-index to finish
+    runs-on: ubuntu-slim
+    needs: publish
+    steps:
+      - name: Wait until update-index workflow is finished
+        env:
+          GH_TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          sleep 30
+
+          REPO="villgzs/musllinux"
+          REPO1="villgzs/musllinux-index"
+          WORKFLOW="update_index.yml"
+          MAX_WAIT_MINUTES=15
+          SLEEP_SECONDS=20
+
+          echo "Várakozás, amíg az update-index workflow lefut a $REPO repóban..."
+          echo "Maximális várakozási idő: ${MAX_WAIT_MINUTES} perc"
+
+          end=$((SECONDS + MAX_WAIT_MINUTES * 60))
+
+          while true; do
+            IN_PROGRESS=$(gh api \
+              "repos/${REPO}/actions/workflows/${WORKFLOW}/runs?status=in_progress&per_page=5" \
+              --jq '.total_count')
+
+            QUEUED=$(gh api \
+              "repos/${REPO}/actions/workflows/${WORKFLOW}/runs?status=queued&per_page=5" \
+              --jq '.total_count')
+
+            IN_PROGRESS1=$(gh run list --repo $REPO1 --status in_progress --json databaseId -q 'length')
+
+            QUEUED1=$(gh run list --repo $REPO1 --status queued --json databaseId -q 'length')
+
+            TOTAL=$((IN_PROGRESS + QUEUED + IN_PROGRESS1 + QUEUED1))
+
+            if [ "$TOTAL" -eq 0 ]; then
+              echo "✓ Nincs több futó / várakozó update-index → kész"
+              break
+            fi
+
+            if [ $SECONDS -ge $end ]; then
+              echo "::error::Timeout: az update-index még mindig fut ${MAX_WAIT_MINUTES} perc után"
+              exit 1
+            fi
+
+            echo "Még fut / várakozik ($TOTAL db). Újrapróbálás ${SLEEP_SECONDS}s múlva..."
+            sleep $SLEEP_SECONDS
+          done
+
+          LATEST=$(gh api "repos/${REPO}/actions/workflows/${WORKFLOW}/runs?per_page=1" \
+            --jq '.workflow_runs[0] | "\(.status) / \(.conclusion // "nincs még") - \(.html_url)"')
+          echo "Legutolsó update-index futás: $LATEST"
