@@ -1,0 +1,90 @@
+name: DEEbot-cleint-WHEEL
+
+on:
+  workflow_dispatch:
+    inputs:
+      deebot_version:
+        description: "deebot-client verzió"
+        required: true
+        default: "18.9.0"
+      python_version:
+        description: "Python verzió (pyenv)"
+        required: true
+        default: "3.14.10"
+
+env:
+  DEEBOT_VERSION: ${{ inputs.deebot_version || '18.9.0' }}
+  PYTHON_VERSION: ${{ inputs.python_version || '3.14.10' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-slim
+    container:
+      image: ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf
+      options: --user root
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      TZ: Europe/Budapest
+      PYENV_ROOT: /root/.pyenv
+    steps:
+      - name: Környezet diagnosztika
+        run: |
+          echo "HOME=$HOME RUSTUP_HOME=$RUSTUP_HOME CARGO_HOME=$CARGO_HOME"
+          which rustc cargo rustup
+          rustup show
+
+      - name: Rendszercsomagok telepítése
+        run: |
+          ln -sf /usr/share/zoneinfo/Europe/Budapest /etc/localtime
+          echo "Europe/Budapest" > /etc/timezone
+          apt-get update
+          apt-get install -y tzdata
+          apt-get install -y build-essential libssl-dev zlib1g-dev libbz2-dev \
+            libreadline-dev libsqlite3-dev wget curl llvm libncursesw5-dev \
+            xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev git
+
+      - name: Munkakönyvtár létrehozása
+        run: mkdir -p "$GITHUB_WORKSPACE/deebot"
+
+      - name: pyenv + Python + maturin + forrás letöltése
+        working-directory: ${{ github.workspace }}/deebot
+        run: |
+          curl https://pyenv.run | bash
+          export PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$PATH"
+          eval "$(pyenv init -)"
+          pyenv install "$PYTHON_VERSION"
+          pyenv global "$PYTHON_VERSION"
+          pip install --upgrade pip
+          pip install -U maturin
+          pip download --no-binary=:all: --no-deps "deebot-client==${DEEBOT_VERSION}"
+          tar xf "deebot_client-${DEEBOT_VERSION}.tar.gz"
+
+      - name: Rust target + wheel build
+        working-directory: ${{ github.workspace }}/deebot/deebot_client-${{ env.DEEBOT_VERSION }}
+        run: |
+          export PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$PATH"
+          eval "$(pyenv init -)"
+
+          ls -la                       # van-e rust-toolchain(.toml)?
+          cat rust-toolchain* 2>/dev/null || true
+
+          rustc --version
+          rustup show
+          TC=$(rustup show active-toolchain | cut -d' ' -f1)
+          echo "Aktív toolchain ebben a mappában: $TC"
+          rustup target add --toolchain "$TC" armv7-unknown-linux-musleabihf
+          rustup target list --installed --toolchain "$TC"
+
+          PY_MM=$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+          maturin build --release \
+            --target armv7-unknown-linux-musleabihf \
+            --manylinux off \
+            -i "$(which python${PY_MM})"
+
+      - name: Wheel artifact feltöltése
+        uses: actions/upload-artifact@v4
+        with:
+          name: deebot-client-${{ env.DEEBOT_VERSION }}-armv7-musl-wheel
+          path: deebot/deebot_client-${{ env.DEEBOT_VERSION }}/target/wheels/*.whl
+          if-no-files-found: error
+          retention-days: 30
