@@ -1,4 +1,4 @@
-name: DEEbot-cleint-WHEEL
+name: DEEbot-client-WHEEL
 
 on:
   workflow_dispatch:
