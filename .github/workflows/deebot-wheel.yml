@@ -81,8 +81,9 @@ jobs:
           fi
           echo "  - required = ${BUILDREQUIRED}"
           echo "  - required = ${BUILDREQUIRED}" >> "$GITHUB_STEP_SUMMARY"
+          echo "  - arch = ${ARCH}" >> "$GITHUB_STEP_SUMMARY"
           echo "buildrequired=${BUILDREQUIRED}" >> "$GITHUB_OUTPUT"
-          echo "env-arch=${{ env.ARCH }}" >> "$GITHUB_OUTPUT"
+          echo "env-arch=${ARCH}" >> "$GITHUB_OUTPUT"
 
   build:
     needs: prepare
