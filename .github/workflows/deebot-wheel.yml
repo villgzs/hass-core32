@@ -11,6 +11,11 @@ on:
         description: "Python verzió (pyenv)"
         required: true
         default: "3.14.10"
+      force_build:
+        description: Build kényszerítése
+        type: boolean
+        required: false
+        default: false
   workflow_call:
     inputs:
       deebot_version:
@@ -23,6 +28,11 @@ on:
         type: string
         required: false
         default: "3.14.10"
+      force_build:
+        description: "Build kényszerítése"
+        type: boolean
+        required: false
+        default: false
     secrets:
       PUSH_MUSLLINUX_TOKEN:
         description: "Token a villgzs/musllinux és musllinux-index repókhoz"
@@ -34,8 +44,39 @@ env:
   PYTHON_VERSION: ${{ inputs.python_version || '3.14.10' }}
 
 jobs:
+  prepare:
+    runs-on: ubuntu-slim
+    outputs:
+      buildrequired: ${{ steps.check.outputs.buildrequired }}
+    steps:
+      - name: Check if wheel already exists on index
+        id: check
+        env:
+          FORCE_BUILD: ${{ inputs.force_build }}
+        run: |
+          INDEX_URL="https://villgzs.github.io/musllinux-index/deebot-client/"
+
+          IFS=. read -r PY_MAJ PY_MIN _ <<< "$PYTHON_VERSION"
+          PY_TAG="cp${PY_MAJ}${PY_MIN}"
+          WHEEL="deebot_client-${DEEBOT_VERSION}-${PY_TAG}-${PY_TAG}-musllinux_1_2_armv7l.whl"
+
+          BUILDREQUIRED="true"
+          if [ "${FORCE_BUILD:-false}" = "true" ]; then
+            echo "force_build be van kapcsolva → építünk"
+          elif curl -fsSL "$INDEX_URL" | grep -qF "$WHEEL"; then
+            BUILDREQUIRED="false"
+            echo "✓ A $WHEEL már fent van az indexen → kihagyjuk a buildet"
+          else
+            echo "A $WHEEL még nincs fent → építünk"
+          fi
+          echo "  - required = ${BUILDREQUIRED}"
+          echo "  - required = ${BUILDREQUIRED}" >> "$GITHUB_STEP_SUMMARY"
+          echo "buildrequired=${BUILDREQUIRED}" >> "$GITHUB_OUTPUT"
+          
   build:
-    runs-on: ubuntu-latest
+    needs: prepare
+    if: ${{ needs.prepare.outputs.buildrequired == 'true' }}
+    runs-on: ubuntu-latest    
     container:
       image: ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf
       options: --user root
@@ -101,11 +142,27 @@ jobs:
             --manylinux off \
             -i "$(which python${PY_MM})"
 
+      - name: auditwheel repair
+        working-directory: ${{ github.workspace }}/deebot/deebot_client-${{ env.DEEBOT_VERSION }}
+        run: |
+          export PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$PATH"
+          eval "$(pyenv init -)"
+
+          pip install auditwheel patchelf
+
+          mkdir -p "$GITHUB_WORKSPACE/wheelhouse"
+          for whl in target/wheels/*.whl; do
+            auditwheel show "$whl" || true
+            auditwheel repair "$whl" -w "$GITHUB_WORKSPACE/wheelhouse"
+          done
+
+          ls -la "$GITHUB_WORKSPACE/wheelhouse"
+
       - name: Wheel artifact feltöltése
         uses: actions/upload-artifact@v4
         with:
           name: deebot-client-${{ env.DEEBOT_VERSION }}-armv7-musl-wheel
-          path: deebot/deebot_client-${{ env.DEEBOT_VERSION }}/target/wheels/*.whl
+          path: wheelhouse/*.whl
           if-no-files-found: error
           retention-days: 1
   
