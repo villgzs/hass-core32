@@ -12,7 +12,7 @@ on:
         required: true
         default: "3.14.10"
       force_build:
-        description: Build kényszerítése
+        description: "Build kényszerítése"
         type: boolean
         required: false
         default: false
@@ -37,11 +37,20 @@ on:
       PUSH_MUSLLINUX_TOKEN:
         description: "Token a villgzs/musllinux és musllinux-index repókhoz"
         required: false
-
+    outputs:
+      artifact_name:
+        description: "A javított wheel artifact neve"
+        value: ${{ jobs.repair.outputs.artifact_name }}
+      version:
+        description: "Épített deebot-client verzió"
+        value: ${{ jobs.repair.outputs.version }}
 
 env:
   DEEBOT_VERSION: ${{ inputs.deebot_version || '18.9.0' }}
   PYTHON_VERSION: ${{ inputs.python_version || '3.14.10' }}
+  PLATFORM: linux/arm/v7
+  ARCH: armv7l
+  DOCKER_PYTHON: ghcr.io/villgzs/hass-core32-basepython:2026.11.1-3.14
 
 jobs:
   prepare:
@@ -58,7 +67,7 @@ jobs:
 
           IFS=. read -r PY_MAJ PY_MIN _ <<< "$PYTHON_VERSION"
           PY_TAG="cp${PY_MAJ}${PY_MIN}"
-          WHEEL="deebot_client-${DEEBOT_VERSION}-${PY_TAG}-${PY_TAG}-musllinux_1_2_armv7l.whl"
+          WHEEL="deebot_client-${DEEBOT_VERSION}-${PY_TAG}-${PY_TAG}-musllinux_1_2_${ARCH}.whl"
 
           BUILDREQUIRED="true"
           if [ "${FORCE_BUILD:-false}" = "true" ]; then
@@ -72,11 +81,11 @@ jobs:
           echo "  - required = ${BUILDREQUIRED}"
           echo "  - required = ${BUILDREQUIRED}" >> "$GITHUB_STEP_SUMMARY"
           echo "buildrequired=${BUILDREQUIRED}" >> "$GITHUB_OUTPUT"
-          
+
   build:
     needs: prepare
     if: ${{ needs.prepare.outputs.buildrequired == 'true' }}
-    runs-on: ubuntu-latest    
+    runs-on: ubuntu-latest
     container:
       image: ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf
       options: --user root
@@ -84,9 +93,6 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
       TZ: Europe/Budapest
       PYENV_ROOT: /root/.pyenv
-    outputs:
-      artifact_name: deebot-client-${{ env.DEEBOT_VERSION }}-armv7-musl-wheel
-      version: ${{ env.DEEBOT_VERSION }}
     steps:
       - name: Környezet diagnosztika
         run: |
@@ -126,7 +132,7 @@ jobs:
           export PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$PATH"
           eval "$(pyenv init -)"
 
-          ls -la                       # van-e rust-toolchain(.toml)?
+          ls -la
           cat rust-toolchain* 2>/dev/null || true
 
           rustc --version
@@ -142,34 +148,67 @@ jobs:
             --manylinux off \
             -i "$(which python${PY_MM})"
 
-      - name: auditwheel repair
-        working-directory: ${{ github.workspace }}/deebot/deebot_client-${{ env.DEEBOT_VERSION }}
-        run: |
-          export PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$PATH"
-          eval "$(pyenv init -)"
-
-          pip install auditwheel patchelf
-
-          mkdir -p "$GITHUB_WORKSPACE/wheelhouse"
-          for whl in target/wheels/*.whl; do
-            auditwheel show "$whl" || true
-            auditwheel repair "$whl" -w "$GITHUB_WORKSPACE/wheelhouse"
-          done
-
-          ls -la "$GITHUB_WORKSPACE/wheelhouse"
-
-      - name: Wheel artifact feltöltése
+      - name: Nyers wheel feltöltése
         uses: actions/upload-artifact@v4
         with:
-          name: deebot-client-${{ env.DEEBOT_VERSION }}-armv7-musl-wheel
+          name: deebot-client-${{ env.DEEBOT_VERSION }}-raw
+          path: deebot/deebot_client-${{ env.DEEBOT_VERSION }}/target/wheels/*.whl
+          if-no-files-found: error
+          retention-days: 1
+
+  repair:
+    name: auditwheel repair
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      artifact_name: deebot-client-${{ env.DEEBOT_VERSION }}-${{ env.ARCH }}-musl-wheel
+      version: ${{ env.DEEBOT_VERSION }}
+    steps:
+      - name: Nyers wheel letöltése
+        uses: actions/download-artifact@v4
+        with:
+          name: deebot-client-${{ env.DEEBOT_VERSION }}-raw
+          path: wheels
+
+      - name: QEMU (armv7 emuláció)
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+
+      - name: Login a ghcr.io-ra
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: auditwheel repair a Python containerben
+        run: |
+          mkdir -p wheelhouse
+          docker run --rm --platform "$PLATFORM" \
+            -v "$PWD/wheels:/in:ro" -v "$PWD/wheelhouse:/out" \
+            --entrypoint sh "$DOCKER_PYTHON" -euxc '
+              uname -m
+              python --version
+              uv pip install --system auditwheel patchelf
+              for w in /in/*.whl; do
+                auditwheel show "$w" || true
+                auditwheel repair "$w" -w /out
+              done'
+          ls -la wheelhouse
+
+      - name: Javított wheel feltöltése
+        uses: actions/upload-artifact@v4
+        with:
+          name: deebot-client-${{ env.DEEBOT_VERSION }}-${{ env.ARCH }}-musl-wheel
           path: wheelhouse/*.whl
           if-no-files-found: error
           retention-days: 1
-  
+
   publish:
-    needs: build
+    needs: repair
     uses: villgzs/hass-core32/.github/workflows/pubwait-wheels.yml@main
     with:
-      artifact_name: ${{ needs.build.outputs.artifact_name }}
-      commit_message: "deebot_client ${{ needs.build.outputs.version }} updated (armv7)"
+      artifact_name: ${{ needs.repair.outputs.artifact_name }}
+      commit_message: "deebot_client ${{ needs.repair.outputs.version }} updated (${{ env.ARCH }})"
     secrets: inherit
