@@ -57,6 +57,7 @@ jobs:
     runs-on: ubuntu-slim
     outputs:
       buildrequired: ${{ steps.check.outputs.buildrequired }}
+      env-arch: ${{ steps.check.outputs.env-arch }}
     steps:
       - name: Check if wheel already exists on index
         id: check
@@ -81,6 +82,7 @@ jobs:
           echo "  - required = ${BUILDREQUIRED}"
           echo "  - required = ${BUILDREQUIRED}" >> "$GITHUB_STEP_SUMMARY"
           echo "buildrequired=${BUILDREQUIRED}" >> "$GITHUB_OUTPUT"
+          echo "env-arch=${{ env.ARCH }}" >> "$GITHUB_OUTPUT"
 
   build:
     needs: prepare
@@ -206,9 +208,11 @@ jobs:
           retention-days: 1
 
   publish:
-    needs: repair
+    needs: 
+     - repair
+     - prepare
     uses: villgzs/hass-core32/.github/workflows/pubwait-wheels.yml@main
     with:
       artifact_name: ${{ needs.repair.outputs.artifact_name }}
-      commit_message: "deebot_client ${{ needs.repair.outputs.version }} updated (${{ env.ARCH }})"
+      commit_message: "deebot_client ${{ needs.repair.outputs.version }} updated ( ${{ needs.prepare.outputs.env-arch }} )"
     secrets: inherit
