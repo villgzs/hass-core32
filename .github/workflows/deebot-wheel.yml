@@ -198,7 +198,10 @@ jobs:
               uv pip install --system auditwheel patchelf
               for w in /in/*.whl; do
                 auditwheel show "$w" || true
-                auditwheel repair "$w" -w /out
+                auditwheel repair "$w" -w /out \
+                  --plat "musllinux_1_2_'"$ARCH"'" \
+                  --exclude libc.so \
+                  --exclude libgcc_s.so.1
               done'
           ls -la wheelhouse
 
