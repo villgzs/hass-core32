@@ -18,7 +18,7 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-latest
     container:
       image: ghcr.io/rust-cross/rust-musl-cross:armv7-musleabihf
       options: --user root
