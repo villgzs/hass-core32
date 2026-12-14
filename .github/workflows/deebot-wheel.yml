@@ -192,6 +192,7 @@ jobs:
             -v "$PWD/wheels:/in:ro" -v "$PWD/wheelhouse:/out" \
             --entrypoint sh "$DOCKER_PYTHON" -euxc '
               uname -m
+              apk add libgcc
               python --version
               pip install uv
               uv pip install --system auditwheel patchelf
