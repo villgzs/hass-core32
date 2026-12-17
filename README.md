@@ -91,6 +91,7 @@ docker run -d \
 
 ## 💡 Additional options / availability for armv7 core image
 
+- [fabSteininger - Great!](https://github.com/fabSteininger/homeassistant-armv7-alpine)
 - [valievkarim, have wheels-index - How have I not found this sooner? ](https://github.com/valievkarim/homeassistant-armv7-alpine)
 - [Github - Andrew Youll and Andrew Youll](https://github.com/adyoull/HA-ARMv7)
 - [Github - Petr Gregor](https://github.com/Gregy/homeassistant-armv7) and [Dockerhub](https://hub.docker.com/r/gregy/homeassistant-armv7)
