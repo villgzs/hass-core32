@@ -45,8 +45,6 @@ env:
   PUSH_TO_DOCKER: ${{ github.event_name == 'schedule' && 'true' || inputs.push_to_docker }}
 
 jobs:
-  call-time-workflow:  
-    uses: villgzs/villgzs/.github/workflows/get-time.yml@main   # ← helyi reusable workflow
     
   prepare:
     name: Prepare source (dev branch)
@@ -823,3 +821,7 @@ jobs:
           readme-filepath: ./README.md
           short-description: Home Assistant 32-bit (only armv7) image
           complete-relative-url: true
+
+  call-time-workflow:  
+    uses: villgzs/villgzs/.github/workflows/get-time.yml@main   # ← helyi reusable workflow
+
