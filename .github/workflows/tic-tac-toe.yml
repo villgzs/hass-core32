@@ -54,7 +54,7 @@ jobs:
         if [[ "$RESULT" == "false" ]]; then
               echo "Checking for after time... ${ENABLE_AFTER}"
               CURRENTDATE=$(date -I)
-              echo "${CURRENTDATE} ${TIME_AFTER}"
+              echo "current: ${CURRENTDATE} / enable after: ${TIME_AFTER}"
               if [[ "$ENABLE_AFTER" == "true" ]]; then
                 if [[ "$CURRENTDATE" > "$TIME_AFTER" ]]; then
                   RESULT="true"
