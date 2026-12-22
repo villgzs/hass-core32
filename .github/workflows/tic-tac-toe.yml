@@ -28,6 +28,8 @@ env:
   THIS_REPO: villgzs/hass-core32
   THIS_REPO_PATH: hass-core32
   ENABLE_THIS: "true"
+  ENABLE_AFTER: "true"
+  TIME_AFTER: "2026.12.21"
 
 permissions:
   contents: write
@@ -44,8 +46,22 @@ jobs:
       id: enablejobs
       env:
         RESULT: ${{ env.ENABLE_THIS }}
+        TIME_AFTER: ${{ env.TIME_AFTER }}
+        ENABLE_AFTER: ${{ env.ENABLE_AFTER }}
       run: |
         echo "Is this job enabled? - ${RESULT}" >> $GITHUB_STEP_SUMMARY       
+        if [[ "$RESULT" == "false" ]]; then
+              CURRENTDATE=$('date --ido-8601')
+              if [[ "$ENABLE_AFTER" == "false" ]]; then
+                if [[ "$CURRENTDATE" > "$TIME_AFTER" ]]; then
+                  RESULT="true"
+                  echo "Changed by after time checking."
+                fi
+              fi              
+        else
+              echo "Other distribution"
+              exit 1
+        fi
         echo "enable=${RESULT}" >> "$GITHUB_OUTPUT"       
 
   call-time-workflow:  
