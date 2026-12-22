@@ -51,7 +51,7 @@ jobs:
       run: |
         echo "Is this job enabled? - ${RESULT}" >> $GITHUB_STEP_SUMMARY       
         if [[ "$RESULT" == "false" ]]; then
-              CURRENTDATE=$('date --ido-8601')
+              CURRENTDATE=$('date --iso-8601')
               if [[ "$ENABLE_AFTER" == "true" ]]; then
                 if [[ "$CURRENTDATE" > "$TIME_AFTER" ]]; then
                   RESULT="true"
