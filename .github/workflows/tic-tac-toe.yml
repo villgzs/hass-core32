@@ -29,7 +29,7 @@ env:
   THIS_REPO_PATH: hass-core32
   ENABLE_THIS: "false"
   ENABLE_AFTER: "true"
-  TIME_AFTER: "2026.12.21"
+  TIME_AFTER: "2026-12-21"
 
 permissions:
   contents: write
@@ -51,7 +51,7 @@ jobs:
       run: |
         echo "Is this job enabled? - ${RESULT}" >> $GITHUB_STEP_SUMMARY       
         if [[ "$RESULT" == "false" ]]; then
-              CURRENTDATE=$('date -I')
+              CURRENTDATE=$(date -I)
               if [[ "$ENABLE_AFTER" == "true" ]]; then
                 if [[ "$CURRENTDATE" > "$TIME_AFTER" ]]; then
                   RESULT="true"
