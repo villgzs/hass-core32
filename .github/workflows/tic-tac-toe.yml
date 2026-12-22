@@ -49,16 +49,21 @@ jobs:
         TIME_AFTER: ${{ env.TIME_AFTER }}
         ENABLE_AFTER: ${{ env.ENABLE_AFTER }}
       run: |
-        echo "Is this job enabled? - ${RESULT}" >> $GITHUB_STEP_SUMMARY       
+        echo "Is this job enabled? - ${RESULT}" 
+        
         if [[ "$RESULT" == "false" ]]; then
+              echo "Checking for after time... ${ENABLE_AFTER}"
               CURRENTDATE=$(date -I)
+              echo "${CURRENTDATE} ${TIME_AFTER}"
               if [[ "$ENABLE_AFTER" == "true" ]]; then
                 if [[ "$CURRENTDATE" > "$TIME_AFTER" ]]; then
                   RESULT="true"
-                  echo "Changed by after time checking."
+                  echo "Changed by after time checking. ${RESULT}"
                 fi
               fi
         fi
+        echo
+        echo "Is this job enabled? - ${RESULT}" >> $GITHUB_STEP_SUMMARY     
         echo "enable=${RESULT}" >> "$GITHUB_OUTPUT"       
 
   call-time-workflow:  
