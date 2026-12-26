@@ -1,0 +1,237 @@
+name: PY-AV
+
+on:
+  workflow_call:
+    inputs:
+      avversion:
+        description: "AV verziószám"
+        required: false
+        default: "19.0.2"
+        type: string
+    secrets:
+      PUSH_MUSLLINUX_TOKEN:
+        required: true
+        
+  workflow_dispatch:
+    inputs:
+      avversion:
+        description: "AV verziószám"
+        required: false
+        default: "19.0.2"
+        type: string   
+
+permissions:
+  contents: write
+  
+env:
+  wheelsminerscript_path: "scripts/wheelsminer.sh"
+  composescript_path: "scripts/compose.sh"
+  checkingrepair_path: "scripts/checking-repair.sh"
+  PLATFORM: linux/arm/v7
+  ARCH: armv7l
+  DOCKER_PYTHON: ghcr.io/villgzs/hass-core32-basepython:2026.11.1-3.14
+  
+jobs:
+  prepeare:
+    runs-on: ubuntu-slim
+    env:
+      avversion: ${{ inputs.avversion }}
+    outputs:
+      av-buildrequired: ${{ steps.check.outputs.buildrequired }}
+    steps:
+      - name: Check if wheel already exists on index
+        id: check
+        run: |
+          INDEX_URL="https://villgzs.github.io/musllinux-index/av/"
+          WHEEL="av-${{ env.avversion }}-cp314-cp314-musllinux_1_2_armv7l.whl"
+  
+          BUILDREQUIRED="true"
+          if curl -fsSL "$INDEX_URL" | grep -qF "$WHEEL"; then
+            BUILDREQUIRED="false"          
+            echo "✓ A $WHEEL már fent van az indexen → kihagyjuk a buildet"
+          else          
+            echo "A $WHEEL még nincs fent → építünk"
+          fi
+          echo "  - required = ${BUILDREQUIRED} " 
+          echo "  - required = ${BUILDREQUIRED} " >> $GITHUB_STEP_SUMMARY
+          echo "buildrequired=${BUILDREQUIRED}" >> "$GITHUB_OUTPUT"
+    
+  single-wheel:
+    runs-on: ubuntu-latest
+    needs: prepeare    
+    env:
+      avversion: ${{ inputs.avversion }}
+    if: needs.prepeare.outputs.av-buildrequired=='true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}          
+        
+      - name: Create wheels-miner.sh script file
+        shell: bash
+        run: |
+          echo "${{needs.prepeare.outputs.av-buildrequired}}"
+          TARGET="${{ env.wheelsminerscript_path }}"
+          chmod +x "$TARGET"
+          
+      - name: Set up QEMU (${{ env.ARCH }})
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR (builder image pull)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull 32-bit builder image
+        run: |
+          docker pull --platform ${{ env.PLATFORM }} ${{ env.DOCKER_PYTHON }}
+          
+          TARGET="${{ env.composescript_path }}"
+          mkdir -p "$(dirname "$TARGET")"
+
+          cat << 'EOF' > "$TARGET"
+          #!/usr/bin/env sh
+          set -eu
+          
+          cd /work
+
+          apk add ffmpeg-dev pkgconf gcc musl-dev
+
+          python -m pip install --upgrade Cython
+          pip install uv
+
+          uv pip install --system --no-binary av --index-strategy unsafe-best-match av==${{ env.avversion }}
+          
+          bash /work/scripts/wheelsminer.sh av
+          
+          uv pip install auditwheel --system
+          uv pip install patchelf --system 
+          auditwheel repair ./wheels/av-${{ env.avversion }}-cp314-cp314-linux_armv7l.whl -w /work/
+          EOF
+
+          chmod +x "$TARGET"
+          
+          cat "$TARGET"
+          
+          docker create --name "av-builder" -t \
+            --platform ${{ env.PLATFORM }} \
+            --workdir /work \
+            -v "$PWD:/work" \
+             ${{ env.DOCKER_PYTHON }} \
+            "$TARGET"
+            
+          docker start -a "av-builder"
+          
+      - name: Publish wheels and update README
+        env:
+          TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${TOKEN:-}" ]; then
+            echo "HIBA: PUSH_MUSLLINUX_TOKEN secret hiányzik vagy üres!"
+            exit 1
+          fi
+          echo "Token hossza: ${#TOKEN} karakter"
+
+          git clone --depth 1 --branch main \
+            "https://x-access-token:${TOKEN}@github.com/villgzs/musllinux.git" musllinux-repo
+
+          pwd
+          
+          # .nojekyll létrehozása (egyszer elég, de ártalmatlan minden futtatáskor)
+          touch musllinux-repo/.nojekyll
+
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          cd musllinux-repo
+          
+          cp ../av-${{ env.avversion }}-cp314-cp314-musllinux_1_2_armv7l.whl .
+
+          git add .
+            
+          if git diff --staged --quiet; then
+            echo "Nincs változás, nem commitolok."
+          else
+            echo "Változás észlelve, orphan frissítés indul."
+
+            git checkout --orphan new-main
+            git add -A
+          
+            git commit -m "PyAV ${{ env.avversion}} updated (armv7)"
+          
+            git branch -M main
+            git push -u origin main --force
+          fi
+
+          # -------------------------------------
+          # musllinux done
+          # -------------------------------------
+
+  wait-job:
+    name: Wait for update-index to finish
+    runs-on: ubuntu-slim
+    needs: single-wheel
+    steps:
+      - name: Wait until update-index workflow is finished
+        env:
+          GH_TOKEN: ${{ secrets.PUSH_MUSLLINUX_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          sleep 30
+
+          REPO="villgzs/musllinux"
+          REPO1="villgzs/musllinux-index"
+          WORKFLOW="update_index.yml"
+          MAX_WAIT_MINUTES=15
+          SLEEP_SECONDS=20
+
+          echo "Várakozás, amíg az update-index workflow lefut a $REPO repóban..."
+          echo "Maximális várakozási idő: ${MAX_WAIT_MINUTES} perc"
+
+          end=$((SECONDS + MAX_WAIT_MINUTES * 60))
+
+          while true; do
+            # Futó + várakozó példányok száma
+            IN_PROGRESS=$(gh api \
+              "repos/${REPO}/actions/workflows/${WORKFLOW}/runs?status=in_progress&per_page=5" \
+              --jq '.total_count')
+
+            QUEUED=$(gh api \
+              "repos/${REPO}/actions/workflows/${WORKFLOW}/runs?status=queued&per_page=5" \
+              --jq '.total_count')
+
+            IN_PROGRESS1=$(gh run list --repo $REPO1 --status in_progress --json databaseId -q 'length')
+
+            QUEUED1=$(gh run list --repo $REPO1 --status queued --json databaseId -q 'length')
+
+            TOTAL=$((IN_PROGRESS + QUEUED + IN_PROGRESS1 + QUEUED1))
+
+            if [ "$TOTAL" -eq 0 ]; then
+              echo "✓ Nincs több futó / várakozó update-index → kész"
+              break
+            fi
+
+            if [ $SECONDS -ge $end ]; then
+              echo "::error::Timeout: az update-index még mindig fut ${MAX_WAIT_MINUTES} perc után"
+              exit 1
+            fi
+
+            echo "Még fut / várakozik ($TOTAL db). Újrapróbálás ${SLEEP_SECONDS}s múlva..."
+            sleep $SLEEP_SECONDS
+          done
+
+          # Opcionális: a legutolsó futás eredményét is kiírjuk
+          LATEST=$(gh api "repos/${REPO}/actions/workflows/${WORKFLOW}/runs?per_page=1" \
+            --jq '.workflow_runs[0] | "\(.status) / \(.conclusion // "nincs még") - \(.html_url)"')
+          echo "Legutolsó update-index futás: $LATEST"  
+
+
