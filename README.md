@@ -91,6 +91,7 @@ docker run -d \
 
 ## 💡 Additional options / availability for armv7 core image
 
+- [Home Assistant 2025.11.3 still alive... by mehulboricha](https://github.com/mehulboricha/ha-2025-11-lts)
 - [fabSteininger - Great!](https://github.com/fabSteininger/homeassistant-armv7-alpine)
 - [valievkarim, have wheels-index - How have I not found this sooner? ](https://github.com/valievkarim/homeassistant-armv7-alpine)
 - [Github - Andrew Youll and Andrew Youll](https://github.com/adyoull/HA-ARMv7)
