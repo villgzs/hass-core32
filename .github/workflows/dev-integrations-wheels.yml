@@ -14,7 +14,7 @@ on:
         default: "30"  
   
   workflow_run:
-    workflows: ["DEV-ARMV7-CORE-WHEELS"]
+    workflows: ["TST-ALPINE-PYTHON-DOCKER-WHEELER"]
     types:
       - completed
 
