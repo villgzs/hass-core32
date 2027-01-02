@@ -24,7 +24,7 @@ on:
         default: true
   
   workflow_run:
-    workflows: ["DEV-ARMV7-INTEGRATIONS-WHEELS"]
+    workflows: ["DEV-ARMV7-CORE-WHEELS"]
     types:
       - completed
               
